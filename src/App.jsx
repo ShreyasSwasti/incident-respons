@@ -1,464 +1,382 @@
 
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from "react";
+import {
+  Activity,
+  ShieldCheck,
+  ShieldAlert,
+  AlertTriangle,
+  Ban,
+  Network,
+  X,
+  TrendingUp,
+  RefreshCw
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer
+} from "recharts";
 
-const playbooks = {
-  DDoS: {
-    severity: 'Critical',
-    description:
-      'Distributed traffic is overwhelming an application or network service.',
-    steps: [
-      'Confirm the traffic spike and identify the affected service.',
-      'Check source IPs, request patterns, and traffic volume.',
-      'Apply rate limiting or filtering rules.',
-      'Enable upstream DDoS protection or contact the hosting provider.',
-      'Monitor traffic until normal service is restored.',
-    ],
+const initialLogs = [
+  {
+    id: 1,
+    ip: "192.168.1.45",
+    type: "DDoS",
+    severity: "Critical",
+    time: new Date().toLocaleTimeString()
   },
-
-  Malware: {
-    severity: 'High',
-    description:
-      'Malicious software has been detected on a system or endpoint.',
-    steps: [
-      'Isolate the affected device from the network.',
-      'Identify the malware and affected files or processes.',
-      'Collect relevant logs and forensic evidence.',
-      'Remove the malware using approved security tools.',
-      'Monitor the system for signs of reinfection.',
-    ],
+  {
+    id: 2,
+    ip: "10.0.0.23",
+    type: "SQL Injection",
+    severity: "High",
+    time: new Date().toLocaleTimeString()
   },
-
-  Phishing: {
-    severity: 'High',
-    description:
-      'A suspicious message or link may be attempting to steal credentials or information.',
-    steps: [
-      'Identify the phishing message and affected users.',
-      'Block the malicious sender, domain, or URL.',
-      'Reset credentials if an account may have been compromised.',
-      'Check authentication and access logs for suspicious activity.',
-      'Report the phishing indicators to the security team.',
-    ],
-  },
-
-  Ransomware: {
-    severity: 'Critical',
-    description:
-      'Systems or files may have been encrypted or compromised by ransomware.',
-    steps: [
-      'Immediately isolate affected systems from the network.',
-      'Identify the scope of affected devices and files.',
-      'Preserve logs and other forensic evidence.',
-      'Check available backups for recovery options.',
-      'Restore systems only after the environment is confirmed safe.',
-    ],
-  },
-
-  'Insider Threat': {
-    severity: 'High',
-    description:
-      'Suspicious activity may originate from an authorized user or internal account.',
-    steps: [
-      'Identify the account and suspicious activity.',
-      'Review authentication, access, and system logs.',
-      'Restrict access where necessary.',
-      'Preserve evidence for investigation.',
-      'Escalate the incident according to organizational policy.',
-    ],
-  },
-};
-
-const severityRank = {
-  Low: 1,
-  Medium: 2,
-  High: 3,
-  Critical: 4,
-};
-
-const responsePriorities = {
-  Low: 'Routine Response',
-  Medium: 'Elevated Response',
-  High: 'Urgent Response',
-  Critical: 'Immediate Response',
-};
-
-function calculateSeverity(baseSeverity, affectedSystems) {
-  let scaleSeverity = 'Low';
-
-  if (affectedSystems >= 100) {
-    scaleSeverity = 'Critical';
-  } else if (affectedSystems >= 20) {
-    scaleSeverity = 'High';
-  } else if (affectedSystems >= 5) {
-    scaleSeverity = 'Medium';
+  {
+    id: 3,
+    ip: "172.16.0.8",
+    type: "Malware",
+    severity: "Medium",
+    time: new Date().toLocaleTimeString()
   }
-
-  return severityRank[baseSeverity] >= severityRank[scaleSeverity]
-    ? baseSeverity
-    : scaleSeverity;
-}
-
-// Explain why an incident received its calculated severity
-function getSeverityExplanation(baseSeverity, affectedSystems) {
-  const calculatedSeverity = calculateSeverity(
-    baseSeverity,
-    affectedSystems
-  );
-
-  if (calculatedSeverity === baseSeverity) {
-    return `The incident retains its baseline severity of ${baseSeverity}. The affected system count does not require a higher severity level.`;
-  }
-
-  return `The baseline severity was ${baseSeverity}, but it increased to ${calculatedSeverity} because ${affectedSystems} systems are affected.`;
-}
-
-function formatTime(seconds) {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remainingSeconds = seconds % 60;
-
-  return [hours, minutes, remainingSeconds]
-    .map((value) => String(value).padStart(2, '0'))
-    .join(':');
-}
+];
 
 function App() {
-  const [incidentType, setIncidentType] = useState('DDoS');
-  const [affectedSystems, setAffectedSystems] = useState('1');
-  const [completedSteps, setCompletedSteps] = useState([]);
-  const [copyMessage, setCopyMessage] = useState('');
+  const [traffic, setTraffic] = useState(120);
+  const [history, setHistory] = useState([]);
+  const [logs, setLogs] = useState(initialLogs);
+  const [alert, setAlert] = useState(false);
+  const [running, setRunning] = useState(true);
 
-  // Incident timer
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [timerRunning, setTimerRunning] = useState(false);
+  const status =
+    traffic > 300
+      ? "Critical"
+      : traffic >= 200
+      ? "Warning"
+      : "Safe";
 
   useEffect(() => {
-    if (!timerRunning) return;
+    if (!running) return;
 
     const interval = setInterval(() => {
-      setElapsedSeconds((previous) => previous + 1);
-    }, 1000);
+      const newTraffic = Math.floor(Math.random() * 260) + 80;
+
+      setTraffic(newTraffic);
+
+      setHistory(prev => [
+        ...prev.slice(-19),
+        {
+          time: new Date().toLocaleTimeString(),
+          requests: newTraffic
+        }
+      ]);
+
+      if (newTraffic > 300) {
+        setAlert(true);
+
+        setLogs(prev => [
+          {
+            id: Date.now(),
+            ip: `192.168.1.${Math.floor(Math.random() * 255)}`,
+            type: "DDoS Attack",
+            severity: "Critical",
+            time: new Date().toLocaleTimeString()
+          },
+          ...prev
+        ].slice(0, 10));
+      }
+    }, 2000);
 
     return () => clearInterval(interval);
-  }, [timerRunning]);
+  }, [running]);
 
-  const incidentTypes = Object.keys(playbooks);
-  const playbook = playbooks[incidentType];
-
-  const systemCount = Number(affectedSystems);
-
-  const validInput =
-    affectedSystems.trim() !== '' &&
-    Number.isInteger(systemCount) &&
-    systemCount >= 1 &&
-    systemCount <= 100000;
-
-  const severity = validInput
-    ? calculateSeverity(playbook.severity, systemCount)
-    : playbook.severity;
-
-  const severityExplanation = validInput
-    ? getSeverityExplanation(playbook.severity, systemCount)
-    : 'Enter a valid number of affected systems to calculate severity.';
-
-  const priority = responsePriorities[severity];
-
-  const totalSteps = playbook.steps.length;
-  const completedCount = completedSteps.filter(Boolean).length;
-
-  const progress = Math.round(
-    (completedCount / totalSteps) * 100
-  );
-
-  // Reset timer
-  const resetTimer = () => {
-    setTimerRunning(false);
-    setElapsedSeconds(0);
+  const statusColor = {
+    Safe: "text-green-400",
+    Warning: "text-yellow-400",
+    Critical: "text-red-400"
   };
 
-  // Change incident type
-  const changeIncident = (newIncident) => {
-    setIncidentType(newIncident);
-    setCompletedSteps([]);
-    setCopyMessage('');
-    resetTimer();
-  };
-
-  // Toggle checklist
-  const toggleStep = (index) => {
-    setCompletedSteps((previous) => {
-      const updated = [...previous];
-      updated[index] = !updated[index];
-      return updated;
-    });
-
-    setCopyMessage('');
-  };
-
-  // Reset checklist
-  const resetChecklist = () => {
-    setCompletedSteps([]);
-    setCopyMessage('Checklist has been reset.');
-  };
-
-  // Copy playbook
-  const copyPlaybook = async () => {
-    if (!validInput) {
-      setCopyMessage('Enter a valid system count.');
-      return;
-    }
-
-    const text = `
-Incident: ${incidentType}
-Severity: ${severity}
-Response Priority: ${priority}
-Affected Systems: ${systemCount}
-Severity Explanation: ${severityExplanation}
-Incident Response Time: ${formatTime(elapsedSeconds)}
-
-Progress: ${completedCount}/${totalSteps} steps completed (${progress}%)
-
-Description:
-${playbook.description}
-
-Response Checklist:
-
-${playbook.steps
-  .map(
-    (step, index) =>
-      `${completedSteps[index] ? '[x]' : '[ ]'} ${index + 1}. ${step}`
-  )
-  .join('\n')}
-`;
-
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyMessage('Playbook copied successfully!');
-    } catch {
-      setCopyMessage(
-        'Unable to copy. Check browser clipboard permissions.'
-      );
-    }
+  const statusBg = {
+    Safe: "bg-green-500/10 border-green-500/30",
+    Warning: "bg-yellow-500/10 border-yellow-500/30",
+    Critical: "bg-red-500/10 border-red-500/30"
   };
 
   return (
-    <main className="app">
-      <section className="card">
-        <p className="eyebrow">SECURITY OPERATIONS</p>
+    <div className="min-h-screen bg-[#080d19] text-white p-4 md:p-8">
 
-        <h1>Incident Response Playbook Generator</h1>
+      {/* Header */}
+      <header className="flex flex-wrap justify-between items-center gap-4 mb-8">
+        <div className="flex items-center gap-3">
+          <div className="bg-blue-600 p-3 rounded-xl">
+            <ShieldCheck size={28} />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold">
+              Incident Response Dashboard
+            </h1>
+            <p className="text-gray-400 text-sm">
+              Real-time Network Security Monitoring
+            </p>
+          </div>
+        </div>
 
-        <p className="description">
-          Generate response workflows, assess severity, and
-          track incident response progress.
-        </p>
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-2 text-sm text-green-400">
+            <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+            {running ? "Monitoring Active" : "Monitoring Paused"}
+          </span>
 
-        <label htmlFor="incident-type">Incident Type</label>
+          <button
+            onClick={() => setRunning(!running)}
+            className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex items-center gap-2"
+          >
+            <RefreshCw size={16} />
+            {running ? "Pause" : "Resume"}
+          </button>
+        </div>
+      </header>
 
-        <select
-          id="incident-type"
-          value={incidentType}
-          onChange={(event) => changeIncident(event.target.value)}
-        >
-          {incidentTypes.map((type) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </select>
+      {/* Status Cards */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
 
-        <label htmlFor="affected-systems">
-          Number of Affected Systems
-        </label>
-
-        <input
-          id="affected-systems"
-          type="number"
-          min="1"
-          max="100000"
-          step="1"
-          value={affectedSystems}
-          onChange={(event) => {
-            setAffectedSystems(event.target.value);
-            setCopyMessage('');
-          }}
-          placeholder="Enter affected system count"
+        <StatCard
+          title="Requests Per Second"
+          value={traffic}
+          icon={<Activity />}
+          color="text-blue-400"
         />
 
-        {!validInput && (
-          <p className="validation-message" role="alert">
-            Enter a whole number between 1 and 100000.
-          </p>
-        )}
+        <StatCard
+          title="Security Status"
+          value={status}
+          icon={<ShieldCheck />}
+          color={statusColor[status]}
+        />
 
-        <div className="selected">
-          <span>Selected Incident</span>
-          <strong>{incidentType}</strong>
-        </div>
+        <StatCard
+          title="Blocked Requests"
+          value={logs.length}
+          icon={<Ban />}
+          color="text-purple-400"
+        />
 
-        <div className="playbook">
-          <div className="playbook-header">
+        <StatCard
+          title="Active Alerts"
+          value={alert ? 1 : 0}
+          icon={<AlertTriangle />}
+          color="text-red-400"
+        />
+      </section>
+
+      {/* Main Monitoring */}
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+
+        {/* Traffic Graph */}
+        <div className="lg:col-span-2 bg-white/[0.04] border border-white/10 rounded-2xl p-6 backdrop-blur-xl">
+          <div className="flex justify-between items-center mb-6">
             <div>
-              <span>Calculated Severity</span>
-              <strong
-                className={`severity severity-${severity.toLowerCase()}`}
-              >
-                {severity}
-              </strong>
+              <h2 className="font-semibold text-lg">
+                Network Traffic
+              </h2>
+              <p className="text-gray-400 text-sm">
+                Live Requests Per Second
+              </p>
             </div>
-
-            <div>
-              <span>Response Priority</span>
-              <strong>{priority}</strong>
-            </div>
+            <TrendingUp className="text-blue-400" />
           </div>
 
-          <div className="impact-summary">
-            <strong>Severity Assessment</strong>
-            <p>
-              Baseline Severity: {playbook.severity}
-            </p>
-            <p>
-              Affected Systems: {validInput ? systemCount : 'Invalid input'}
-            </p>
-            <p>
-              Final Severity: {severity}
-            </p>
-          </div>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={history}>
+                <defs>
+                  <linearGradient id="trafficGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.5} />
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
 
-          {/* New Severity Explanation */}
-          <div className="severity-explanation">
-            <h3>Why this severity?</h3>
-            <p>{severityExplanation}</p>
-          </div>
+                <CartesianGrid strokeDasharray="3 3" stroke="#253047" />
 
-          <p>{playbook.description}</p>
-
-          {/* Incident Response Timer */}
-          <div className="incident-timer">
-            <h2>Incident Response Timer</h2>
-
-            <div className="timer-display">
-              {formatTime(elapsedSeconds)}
-            </div>
-
-            <div className="timer-buttons">
-              <button
-                type="button"
-                onClick={() => setTimerRunning(true)}
-                disabled={timerRunning}
-              >
-                Start
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTimerRunning(false)}
-                disabled={!timerRunning}
-              >
-                Pause
-              </button>
-
-              <button
-                type="button"
-                className="reset-button"
-                onClick={resetTimer}
-                disabled={elapsedSeconds === 0 && !timerRunning}
-              >
-                Reset Timer
-              </button>
-            </div>
-
-            <p className="timer-status">
-              {timerRunning
-                ? 'Timer is running'
-                : elapsedSeconds > 0
-                  ? 'Timer paused'
-                  : 'Timer not started'}
-            </p>
-          </div>
-
-          {/* Response Checklist */}
-          <div className="checklist-header">
-            <h2>Response Checklist</h2>
-            <span>
-              {completedCount}/{totalSteps} completed
-            </span>
-          </div>
-
-          <div className="progress-track">
-            <div
-              className="progress-fill"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-
-          <p className="progress-label">
-            {progress}% complete
-          </p>
-
-          <div className="checklist">
-            {playbook.steps.map((step, index) => (
-              <label
-                className={`checklist-item ${
-                  completedSteps[index] ? 'step-complete' : ''
-                }`}
-                key={step}
-              >
-                <input
-                  type="checkbox"
-                  checked={Boolean(completedSteps[index])}
-                  onChange={() => toggleStep(index)}
+                <XAxis
+                  dataKey="time"
+                  stroke="#94a3b8"
+                  tick={{ fontSize: 10 }}
                 />
 
-                <span className="step-number">
-                  {index + 1}.
-                </span>
+                <YAxis stroke="#94a3b8" />
 
-                <span className="step-text">{step}</span>
-              </label>
-            ))}
+                <Tooltip
+                  contentStyle={{
+                    background: "#111827",
+                    border: "1px solid #374151",
+                    borderRadius: "10px"
+                  }}
+                />
+
+                <Area
+                  type="monotone"
+                  dataKey="requests"
+                  stroke="#3b82f6"
+                  fill="url(#trafficGradient)"
+                  strokeWidth={3}
+                  isAnimationActive={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Security Status */}
+        <div className={`border rounded-2xl p-6 ${statusBg[status]}`}>
+          <h2 className="text-lg font-semibold mb-6">
+            Threat Assessment
+          </h2>
+
+          <div className="flex flex-col items-center py-6">
+            {status === "Safe" ? (
+              <ShieldCheck size={65} className="text-green-400" />
+            ) : status === "Warning" ? (
+              <AlertTriangle size={65} className="text-yellow-400" />
+            ) : (
+              <ShieldAlert size={65} className="text-red-400" />
+            )}
+
+            <h3 className={`text-3xl font-bold mt-4 ${statusColor[status]}`}>
+              {status}
+            </h3>
+
+            <p className="text-gray-400 mt-2 text-center">
+              {status === "Safe"
+                ? "Network traffic is normal."
+                : status === "Warning"
+                ? "Elevated traffic detected."
+                : "Critical traffic spike detected!"}
+            </p>
           </div>
 
-          {completedCount === totalSteps && (
-            <p className="completion-message">
-              All response steps have been marked complete!
-            </p>
-          )}
-
-          <div className="action-buttons">
-            <button
-              type="button"
-              onClick={copyPlaybook}
-              disabled={!validInput}
-            >
-              Copy Playbook
-            </button>
-
-            <button
-              type="button"
-              className="reset-button"
-              onClick={resetChecklist}
-              disabled={completedCount === 0}
-            >
-              Reset Checklist
-            </button>
+          <div className="space-y-4 mt-4">
+            <Threshold label="Safe" range="< 200 RPS" color="bg-green-500" />
+            <Threshold label="Warning" range="200–300 RPS" color="bg-yellow-500" />
+            <Threshold label="Critical" range="> 300 RPS" color="bg-red-500" />
           </div>
-
-          {copyMessage && (
-            <p className="copy-message" role="status">
-              {copyMessage}
-            </p>
-          )}
-
-          <p className="disclaimer">
-            Severity estimates use predefined rules. Verify
-            incident severity and response actions against
-            organizational policies and actual business impact.
-          </p>
         </div>
       </section>
-    </main>
+
+      {/* Blocked Requests */}
+      <section className="bg-white/[0.04] border border-white/10 rounded-2xl p-6">
+        <div className="flex items-center gap-3 mb-6">
+          <Network className="text-blue-400" />
+          <div>
+            <h2 className="text-lg font-semibold">
+              Blocked Request Logs
+            </h2>
+            <p className="text-gray-400 text-sm">
+              Simulated security event records
+            </p>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left min-w-[600px]">
+            <thead className="text-gray-400 border-b border-white/10">
+              <tr>
+                <th className="p-3">IP Address</th>
+                <th className="p-3">Attack Type</th>
+                <th className="p-3">Severity</th>
+                <th className="p-3">Timestamp</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {logs.map(log => (
+                <tr key={log.id} className="border-b border-white/5 hover:bg-white/5">
+                  <td className="p-3 font-mono text-sm">{log.ip}</td>
+                  <td className="p-3">{log.type}</td>
+                  <td className="p-3">
+                    <span className={`px-3 py-1 rounded-full text-xs ${
+                      log.severity === "Critical"
+                        ? "bg-red-500/20 text-red-400"
+                        : log.severity === "High"
+                        ? "bg-orange-500/20 text-orange-400"
+                        : "bg-yellow-500/20 text-yellow-400"
+                    }`}>
+                      {log.severity}
+                    </span>
+                  </td>
+                  <td className="p-3 text-gray-400 text-sm">{log.time}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Alert Popup */}
+      <AnimatePresence>
+        {alert && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 50 }}
+            className="fixed bottom-6 right-6 bg-red-950 border border-red-500 rounded-xl p-5 shadow-2xl max-w-sm z-50"
+          >
+            <div className="flex justify-between items-start gap-4">
+              <div className="flex gap-3">
+                <AlertTriangle className="text-red-400 shrink-0" />
+                <div>
+                  <h3 className="font-bold text-red-400">
+                    HIGH PRIORITY ALERT
+                  </h3>
+                  <p className="text-sm text-gray-300 mt-2">
+                    Critical traffic spike detected! Current traffic: {traffic} RPS.
+                  </p>
+                </div>
+              </div>
+
+              <button onClick={() => setAlert(false)}>
+                <X size={18} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <footer className="text-center text-gray-500 text-sm mt-8">
+        Incident Response Dashboard · Monitoring Simulation
+      </footer>
+    </div>
+  );
+}
+
+function StatCard({ title, value, icon, color }) {
+  return (
+    <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-5 backdrop-blur-xl">
+      <div className="flex justify-between items-center">
+        <p className="text-gray-400 text-sm">{title}</p>
+        <span className={color}>{icon}</span>
+      </div>
+      <h2 className={`text-3xl font-bold mt-4 ${color}`}>
+        {value}
+      </h2>
+    </div>
+  );
+}
+
+function Threshold({ label, range, color }) {
+  return (
+    <div className="flex justify-between items-center text-sm">
+      <div className="flex items-center gap-2">
+        <span className={`w-2 h-2 rounded-full ${color}`} />
+        {label}
+      </div>
+      <span className="text-gray-400">{range}</span>
+    </div>
   );
 }
 
