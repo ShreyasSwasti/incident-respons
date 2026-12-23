@@ -1,24 +1,136 @@
 
 @import "tailwindcss";
 
+/* Global Reset */
 * {
   box-sizing: border-box;
-}
-
-body {
   margin: 0;
-  min-width: 320px;
-  background: #080d19;
-  font-family: Inter, system-ui, sans-serif;
-  color: white;
+  padding: 0;
 }
 
+/* Main Theme */
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  color: #f8fafc;
+  background: #080d19;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Body */
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(37, 99, 235, 0.12), transparent 35%),
+    radial-gradient(circle at 85% 90%, rgba(14, 165, 233, 0.08), transparent 35%),
+    #080d19;
+  color: #f8fafc;
+  overflow-x: hidden;
+}
+
+/* Buttons */
 button {
   cursor: pointer;
-  transition: all 0.2s ease;
+  border: none;
+  outline: none;
+  font: inherit;
+  transition: all 0.25s ease;
 }
 
+button:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+/* Inputs */
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Selection */
 ::selection {
   background: #2563eb;
   color: white;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080d19;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3b82f6;
+}
+
+/* Dashboard Glass Effect */
+.glass-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 16px;
+}
+
+/* Status Indicators */
+.status-safe {
+  color: #4ade80;
+}
+
+.status-warning {
+  color: #facc15;
+}
+
+.status-critical {
+  color: #f87171;
+}
+
+/* Pulse Animation */
+.pulse-indicator {
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.5;
+    transform: scale(1.15);
+  }
+}
+
+/* Smooth Animations */
+* {
+  scroll-behavior: smooth;
+}
+
+/* Responsive Layout */
+@media (max-width: 640px) {
+  body {
+    font-size: 14px;
+  }
 }
